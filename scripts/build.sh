@@ -16,7 +16,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP_NAME="DocCompressor"
-BUILD_DIR=".build/release"
 APP_BUNDLE="dist/$APP_NAME.app"
 
 RUN_TESTS=true
@@ -57,11 +56,28 @@ echo "== Building release (${UNIVERSAL:+universal arm64 + x86_64})"
 # noticeable difference in compression throughput.
 swift build -c release -Xswiftc -Osize "${ARCH_FLAGS[@]}"
 
-BINARY="$BUILD_DIR/$APP_NAME"
+echo "== Locating the built binary"
+# Multi-arch builds land in a toolchain-specific products directory (e.g.
+# .build/apple/Products/Release on Xcode toolchains, .build/release on
+# others). Ask SwiftPM first, then fall back to the known candidates.
+BIN_DIR=""
+if bin_dir=$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path 2>/dev/null); then
+	BIN_DIR="$bin_dir"
+fi
+BINARY="$BIN_DIR/$APP_NAME"
 if [[ ! -f "$BINARY" ]]; then
-	echo "Build failed — $APP_NAME binary not found at $BINARY" >&2
+	for candidate in ".build/release/$APP_NAME" ".build/apple/Products/Release/$APP_NAME" ".build/out/Products/Release/$APP_NAME"; do
+		if [[ -f "$candidate" ]]; then
+			BINARY="$candidate"
+			break
+		fi
+	done
+fi
+if [[ ! -f "$BINARY" ]]; then
+	echo "Build failed — $APP_NAME binary not found (looked in '$BIN_DIR' and the usual products directories)" >&2
 	exit 1
 fi
+echo "Binary: $BINARY"
 
 echo "== Architecture check"
 HOST_ARCH=$(uname -m)
