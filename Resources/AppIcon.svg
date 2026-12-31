@@ -1,0 +1,23 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- DocCompressor app icon. Edit in Illustrator, then run scripts/make-icon-from-svg.sh. -->
+  <!-- Rounded background (flat fill — gradients make every PNG in the .icns large) -->
+  <rect width="1024" height="1024" rx="230" fill="#2E72D0"/>
+  <!-- Document sheet -->
+  <rect x="250" y="230" width="360" height="600" rx="18" fill="#FFFFFF"/>
+  <!-- Text lines -->
+  <g fill="#C8CDD4">
+    <rect x="286" y="306" width="288" height="16" rx="8"/>
+    <rect x="286" y="376" width="288" height="16" rx="8"/>
+    <rect x="286" y="446" width="288" height="16" rx="8"/>
+    <rect x="286" y="516" width="288" height="16" rx="8"/>
+    <rect x="286" y="586" width="216" height="16" rx="8"/>
+  </g>
+  <!-- Footer bar -->
+  <path d="M250 764 H610 V812 Q610 830 592 830 H268 Q250 830 250 812 Z" fill="#245FBC"/>
+  <!-- Compression badge: two arrows squeezing inward -->
+  <circle cx="736" cy="288" r="190" fill="#35B968"/>
+  <g fill="#FFFFFF">
+    <path d="M596 270 H640 V240 L712 288 L640 336 V306 H596 Z"/>
+    <path d="M876 270 H832 V240 L760 288 L832 336 V306 H876 Z"/>
+  </g>
+</svg>

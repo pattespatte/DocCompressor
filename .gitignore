@@ -1,0 +1,48 @@
+# ── Swift Package Manager ──
+.build/
+.swiftpm/
+build/
+
+# ── Xcode (local project files — not committed) ──
+*.xcodeproj/
+project.xcworkspace/
+xcuserdata/
+xcshareddata/
+*.xcuserstate
+DerivedData/
+
+# ── macOS ──
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Editors / IDEs ──
+.vscode/
+.idea/
+*.swp
+*~
+
+# ── Local samples and scratch (kept out of the release) ──
+samples/
+scratch/
+
+# ── Build output and distribution artifacts ──
+dist/
+*.app
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+
+# ── App icon (generated from Resources/AppIcon.svg) ──
+*.icns
+*.iconset/
+
+# ── Environment / secrets ──
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem

@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v1.0 (defaults to the ref being built)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      # Resources/AppIcon.icns is gitignored (binary assets stay out of the repo),
+      # so it must be regenerated on a fresh clone. make-icon-from-svg.sh renders
+      # Resources/AppIcon.svg with rsvg-convert (librsvg via Homebrew on GitHub
+      # runners) and packs the iconset with iconutil.
+      - name: Install librsvg
+        run: brew install librsvg
+
+      - name: Regenerate app icon
+        run: scripts/make-icon-from-svg.sh
+
+      - name: Build release app bundle
+        run: ./scripts/build.sh
+        # swift test -> universal release build -> strip -> ad-hoc codesign -> verify
+
+      - name: Package DocCompressor.app as a zip
+        id: package
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
+          asset="DocCompressor-${version}-macos.zip"
+          rm -f "$asset"
+          ditto -c -k --keepParent dist/DocCompressor.app "$asset"
+          echo "asset=${asset}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        run: |
+          cat > /tmp/doccompressor-release-notes.md <<'EOF'
+          # DocCompressor ${{ steps.package.outputs.version }}
+
+          Shrink DOCX, PPTX and XLSX files by compressing their embedded images —
+          without changing anything visually. The file's modification date is
+          preserved, and nothing is written until you confirm the preview.
+
+          ## Installing
+          Easiest is Homebrew:
+
+          ```
+          brew tap pattespatte/tap
+          brew install --cask doccompressor
+          ```
+
+          Homebrew installs casks without the macOS quarantine flag, so there is no Gatekeeper prompt.
+
+          Or install manually:
+          1. Download **DocCompressor-${{ steps.package.outputs.version }}-macos.zip** from this release.
+          2. Unzip and drag **DocCompressor.app** into `/Applications`.
+          3. First launch: the app is ad-hoc signed (not notarised), so macOS blocks it once. Right-click DocCompressor.app → **Open**, then click Open in the dialog. On macOS Sequoia and Tahoe that may not get past the warning on the first try; in that case open **System Settings → Privacy & Security**, scroll down to the message about DocCompressor being blocked, and click **Open Anyway**, or clear the quarantine flag in Terminal with `xattr -cr /Applications/DocCompressor.app`. After that it launches normally like any other app.
+
+          ## Requirements
+          macOS 13 or later. Built from tag ${{ steps.package.outputs.version }}.
+
+          See README.md for the full usage guide.
+          EOF
+
+      - name: Create GitHub Release
+        if: contains(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          gh release create "$tag" \
+            --title "DocCompressor ${{ steps.package.outputs.version }}" \
+            --notes-file /tmp/doccompressor-release-notes.md \
+            "DocCompressor-${{ steps.package.outputs.version }}-macos.zip"
