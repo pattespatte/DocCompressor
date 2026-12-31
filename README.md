@@ -20,7 +20,7 @@ brew install --cask doccompressor
 xattr -cr /Applications/DocCompressor.app
 ```
 
-The last line is a one-time Gatekeeper fix: the app is ad-hoc signed and not notarised (notarisation requires an Apple Developer Program membership), so a manually downloaded copy gets blocked on first launch. Homebrew installs casks without the quarantine flag, so if you installed only via `brew` and macOS does not complain, you can skip it.
+The last line is a required one-time Gatekeeper fix: the app is ad-hoc signed and not notarised (notarisation requires an Apple Developer Program membership), so macOS attaches its quarantine flag to the app — on recent macOS versions even when installed through Homebrew. Launching with the flag set gets blocked by Gatekeeper, and the newest macOS versions can delete the app outright, so run the `xattr` line right after installing, before the first launch.
 
 The cask automatically installs the small [`pngquant`](https://pngquant.org) formula, which the app uses for much smaller PNGs (see [Optional tools](#optional-tools)).
 
